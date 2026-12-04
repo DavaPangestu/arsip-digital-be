@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, get_user_model
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.models import (
@@ -149,6 +150,7 @@ class ArchiveFileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    @extend_schema_field(str)
     def get_download_url(self, obj):
         return f"/api/archives/{obj.archive_id}/download/?file_id={obj.pk}"
 

@@ -310,6 +310,78 @@ class MeView(APIView):
         return Response(serializer.data)
 
 
+@extend_schema_view(
+    retrieve=extend_schema(
+        tags=["Pengguna"],
+        summary="Detail pengguna",
+        responses={200: UserSerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 2,
+                    "username": "arsiparis",
+                    "email": "arsiparis@instansi.go.id",
+                    "full_name": "Arsiparis Utama",
+                    "display_name": "Arsiparis Utama",
+                    "role": "archivist",
+                    "role_label": "Arsiparis",
+                    "unit": "Sekretariat",
+                    "phone": "081200000002",
+                    "is_active": True,
+                    "date_joined": "2026-11-01T08:05:00+07:00",
+                },
+            )
+        ],
+    ),
+    partial_update=extend_schema(
+        tags=["Pengguna"],
+        summary="Ubah data pengguna",
+        request=inline_serializer(
+            name="UserPatchRequest",
+            fields={
+                "full_name": serializers.CharField(required=False),
+                "email": serializers.EmailField(required=False),
+                "role": serializers.ChoiceField(choices=User.Role.choices, required=False),
+                "unit": serializers.CharField(required=False),
+                "phone": serializers.CharField(required=False),
+                "is_active": serializers.BooleanField(required=False),
+                "password": serializers.CharField(required=False, write_only=True),
+            },
+        ),
+        responses={200: UserSerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh request",
+                request_only=True,
+                value={
+                    "role": "archivist",
+                    "unit": "Sekretariat",
+                    "phone": "081233334444",
+                    "is_active": True,
+                },
+            ),
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 4,
+                    "username": "budi",
+                    "email": "budi@instansi.go.id",
+                    "full_name": "Budi Staf Umum",
+                    "display_name": "Budi Staf Umum",
+                    "role": "archivist",
+                    "role_label": "Arsiparis",
+                    "unit": "Sekretariat",
+                    "phone": "081233334444",
+                    "is_active": True,
+                    "date_joined": "2026-12-04T10:20:00+07:00",
+                },
+            ),
+        ],
+    ),
+)
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().order_by("username")
     serializer_class = UserSerializer
@@ -423,6 +495,60 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
+@extend_schema_view(
+    partial_update=extend_schema(
+        tags=["Kategori"],
+        summary="Ubah kategori",
+        request=CategorySerializer,
+        responses={200: CategorySerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh request",
+                request_only=True,
+                value={
+                    "name": "Surat Keputusan",
+                    "code": "SK",
+                    "parent": 1,
+                    "description": "Surat keputusan pejabat berwenang (revisi).",
+                },
+            ),
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 3,
+                    "name": "Surat Keputusan",
+                    "code": "SK",
+                    "parent": 1,
+                    "parent_name": "Tata Usaha",
+                    "full_path": "Tata Usaha / Surat Keputusan",
+                    "description": "Surat keputusan pejabat berwenang (revisi).",
+                    "archive_count": 14,
+                    "children_count": 0,
+                    "created_at": "2026-11-02T09:00:00+07:00",
+                    "updated_at": "2026-12-04T11:10:00+07:00",
+                },
+            ),
+        ],
+    ),
+    destroy=extend_schema(
+        tags=["Kategori"],
+        summary="Hapus kategori",
+        description="Kategori yang masih dipakai arsip atau punya sub-kategori tidak dapat dihapus.",
+        responses={
+            204: OpenApiResponse(description="Kategori dihapus"),
+            409: OpenApiResponse(description="Kategori masih dipakai (ProtectedError)"),
+        },
+        examples=[
+            OpenApiExample(
+                "Contoh response 409",
+                response_only=True,
+                status_codes=["409"],
+                value={"detail": "Kategori tidak dapat dihapus karena masih dipakai."},
+            )
+        ],
+    ),
+)
 class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     permission_classes = [IsArchivistOrReadOnly]
@@ -977,11 +1103,45 @@ class ArchiveViewSet(viewsets.ModelViewSet):
             ),
         ],
     ),
+    retrieve=extend_schema(
+        tags=["Peminjaman"],
+        summary="Detail peminjaman",
+        responses={200: LoanSerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 7,
+                    "archive": 12,
+                    "archive_kode": "ARS-2026-00012",
+                    "archive_title": "Surat Keputusan Kepala Dinas Nomor 45 Tahun 2026",
+                    "borrower": 3,
+                    "borrower_name": "Rina Arsiparis",
+                    "purpose": "Verifikasi data kepegawaian untuk audit internal.",
+                    "start_date": "2026-12-01",
+                    "due_date": "2026-12-08",
+                    "status": "approved",
+                    "status_label": "Disetujui",
+                    "approved_by": 2,
+                    "approved_by_name": "Arsiparis Utama",
+                    "approved_at": "2026-12-01T10:05:00+07:00",
+                    "rejection_reason": "",
+                    "returned_at": None,
+                    "is_overdue": False,
+                    "days_overdue": 0,
+                    "created_at": "2026-12-01T09:50:00+07:00",
+                    "updated_at": "2026-12-01T10:05:00+07:00",
+                },
+            )
+        ],
+    ),
 )
 class LoanViewSet(viewsets.ModelViewSet):
     serializer_class = LoanSerializer
     pagination_class = StandardPagination
     http_method_names = ["get", "post", "head", "options"]
+    queryset = Loan.objects.all()
 
     def get_queryset(self):
         refresh_overdue_loans()
@@ -1198,6 +1358,67 @@ def refresh_overdue_loans() -> int:
     )
 
 
+@extend_schema_view(
+    retrieve=extend_schema(
+        tags=["Retensi"],
+        summary="Detail jadwal retensi",
+        responses={200: RetentionScheduleSerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 2,
+                    "category": 3,
+                    "category_name": "Surat Keputusan",
+                    "category_code": "SK",
+                    "active_years": 5,
+                    "inactive_years": 5,
+                    "total_years": 10,
+                    "description": "Berdasarkan JRA instansi tahun 2025.",
+                    "updated_at": "2026-11-10T11:00:00+07:00",
+                },
+            )
+        ],
+    ),
+    partial_update=extend_schema(
+        tags=["Retensi"],
+        summary="Ubah jadwal retensi",
+        request=RetentionScheduleSerializer,
+        responses={200: RetentionScheduleSerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh request",
+                request_only=True,
+                value={
+                    "active_years": 6,
+                    "inactive_years": 4,
+                    "description": "Revisi JRA 2026.",
+                },
+            ),
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 2,
+                    "category": 3,
+                    "category_name": "Surat Keputusan",
+                    "category_code": "SK",
+                    "active_years": 6,
+                    "inactive_years": 4,
+                    "total_years": 10,
+                    "description": "Revisi JRA 2026.",
+                    "updated_at": "2026-12-04T11:15:00+07:00",
+                },
+            ),
+        ],
+    ),
+    destroy=extend_schema(
+        tags=["Retensi"],
+        summary="Hapus jadwal retensi",
+        responses={204: OpenApiResponse(description="Jadwal retensi dihapus")},
+    ),
+)
 class RetentionScheduleViewSet(viewsets.ModelViewSet):
     queryset = RetentionSchedule.objects.select_related("category").all()
     serializer_class = RetentionScheduleSerializer
@@ -1576,6 +1797,27 @@ class ReportExportView(APIView):
         return response
 
 
+@extend_schema_view(
+    retrieve=extend_schema(
+        tags=["Notifikasi"],
+        summary="Detail notifikasi",
+        responses={200: NotificationSerializer},
+        examples=[
+            OpenApiExample(
+                "Contoh response 200",
+                response_only=True,
+                value={
+                    "id": 21,
+                    "title": "Peminjaman disetujui",
+                    "message": "Peminjaman ARS-2026-00012 disetujui. Batas kembali 2026-12-08.",
+                    "link": "/loans/7/",
+                    "is_read": False,
+                    "created_at": "2026-12-01T10:05:00+07:00",
+                },
+            )
+        ],
+    ),
+)
 class NotificationViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
